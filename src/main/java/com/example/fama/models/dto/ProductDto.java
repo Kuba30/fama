@@ -15,11 +15,18 @@ import java.util.Set;
 @Data
 public class ProductDto implements Serializable {
     private Long id;
+
     private String name;
+
     private BigDecimal price;
+
     private Integer stock;
+
     private String description;
-    private Category category;
+
+    private Long categoryId;
+
+    private String categoryName;
+
     private Instant createdAt;
-    private Set<OrderItem> orderItems;
 }

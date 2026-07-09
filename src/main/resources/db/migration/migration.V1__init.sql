@@ -1,13 +1,3 @@
--- 1. Users
-CREATE TABLE users (
-                       id BIGSERIAL PRIMARY KEY,
-                       name VARCHAR(255) NOT NULL,
-                       email VARCHAR(255) NOT NULL UNIQUE,
-                       password VARCHAR(255) NOT NULL,
-                       role VARCHAR(10) DEFAULT 'USER' CHECK (role IN ('USER', 'ADMIN')),
-                       address TEXT,
-                       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
 
 -- 2. Categories
 CREATE TABLE categories (
@@ -29,7 +19,7 @@ CREATE TABLE products (
 -- 4. Orders
 CREATE TABLE orders (
                         id BIGSERIAL PRIMARY KEY,
-                        user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        user_id BIGINT NOT NULL,
                         status VARCHAR(20) NOT NULL DEFAULT 'PENDING'
                             CHECK (status IN ('PENDING', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED')),
                         total_price DECIMAL(10,2) NOT NULL,
@@ -46,16 +36,6 @@ CREATE TABLE order_items (
                              unit_price DECIMAL(10,2) NOT NULL
 );
 
--- 6. Refresh tokens
-CREATE TABLE refresh_token (
-                               id BIGSERIAL PRIMARY KEY,
-                               token TEXT NOT NULL UNIQUE,
-                               user_id BIGINT NOT NULL,
-                               expires_at TIMESTAMP NOT NULL,
-                               created TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                               CONSTRAINT fk_refresh_token_user
-                                   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-);
 
 -- =====================
 -- SEED DATA
@@ -74,10 +54,10 @@ INSERT INTO categories (name) VALUES
                                   ('Mental Health'),
                                   ('Eye & Ear Care');
 
--- Admin user (password: admin123 - bcrypt hashed)
-INSERT INTO users (name, email, password, role, address) VALUES
-    ('Admin', 'admin@fama.com', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'ADMIN', 'Admin HQ');
-
+-- -- Admin user (password: admin123 - bcrypt hashed)
+-- INSERT INTO users (name, email, password, role, address) VALUES
+--     ('Admin', 'admin@fama.com', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'ADMIN', 'Admin HQ');
+--
 
 
 INSERT INTO products (name, price, description, stock, category_id) VALUES

@@ -20,6 +20,8 @@ public interface ProductMapper {
 
     // Entity → DTO
 
+    @Mapping(source = "category.id", target = "categoryId")
+    @Mapping(source = "category.name", target = "categoryName")
     ProductDto toDTO(Product product);
     List<ProductDto> toDTOList(List<Product> products);
 

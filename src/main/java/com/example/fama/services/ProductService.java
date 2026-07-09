@@ -16,11 +16,11 @@ import java.util.List;
 public interface ProductService{
     IamResponse<PaginationResponse<ProductDto>> findAll(Pageable pageable);
 
-    IamResponse<ProductDto> createApplication(@NotNull @Valid ProductRequest request);
+    IamResponse<ProductDto> create(@NotNull @Valid ProductRequest request);
 
-    IamResponse<ProductDto> updateApplication(@NotNull @Valid ProductRequest request, Long id);
+    IamResponse<ProductDto> update(@NotNull @Valid ProductRequest request, Long id);
 
-    IamResponse<ProductDto> deleteApplication(Long Id);
+    IamResponse<ProductDto> delete(Long Id);
 
     IamResponse<List<ProductDto>> searchProducts(String keyword);
 }

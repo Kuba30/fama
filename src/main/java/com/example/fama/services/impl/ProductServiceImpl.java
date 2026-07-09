@@ -10,12 +10,13 @@ import com.example.fama.models.response.PaginationResponse;
 import com.example.fama.repositories.CategoryRepository;
 import com.example.fama.repositories.ProductRepository;
 import com.example.fama.services.ProductService;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 
 import org.springframework.data.domain.Pageable;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.time.Instant;
 
 import java.util.List;
@@ -30,7 +31,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Transactional
     @Override
-    public IamResponse<ProductDto> createApplication(ProductRequest request) {
+    public IamResponse<ProductDto> create(ProductRequest request) {
 
         Product product = productMapper.toEntity(request);
         if (request.getCategoryId() != null) {
@@ -48,7 +49,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Transactional
     @Override
-    public IamResponse<ProductDto> updateApplication(ProductRequest request, Long id) {
+    public IamResponse<ProductDto> update(ProductRequest request, Long id) {
 
 
         Product product = productRepository.findById(id).
@@ -65,7 +66,9 @@ public class ProductServiceImpl implements ProductService {
         return IamResponse.success(productDto);
     }
 
+
     @Override
+    @Transactional(readOnly = true)
     public IamResponse<PaginationResponse<ProductDto>> findAll(Pageable pageable) {
 
         Page<Product> productPage = productRepository.findAll(pageable);
@@ -89,7 +92,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Transactional
     @Override
-    public IamResponse<ProductDto> deleteApplication(Long Id) {
+    public IamResponse<ProductDto> delete(Long Id) {
         Product product = productRepository.findById(Id)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
 
@@ -97,6 +100,7 @@ public class ProductServiceImpl implements ProductService {
         return IamResponse.success(productMapper.toDTO(product));
     }
 
+    @Transactional(readOnly = true)
     @Override
     public IamResponse<List<ProductDto>> searchProducts(String keyword) {
         return IamResponse.success(productMapper.toDTOList(productRepository.searchProducts(keyword)));

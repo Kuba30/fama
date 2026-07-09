@@ -5,68 +5,75 @@ import com.example.fama.models.dto.OrderDto;
 import com.example.fama.models.entities.Order;
 import com.example.fama.models.entities.OrderItem;
 import com.example.fama.models.entities.Product;
-import com.example.fama.models.entities.User;
 import com.example.fama.models.requests.OrderItemRequest;
 import com.example.fama.models.requests.OrderRequest;
 import com.example.fama.models.response.IamResponse;
 import com.example.fama.models.response.PaginationResponse;
 import com.example.fama.repositories.OrderRepository;
 import com.example.fama.repositories.ProductRepository;
-import com.example.fama.repositories.UserRepository;
+import com.example.fama.security.JwtService;
 import com.example.fama.services.OrderService;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
-
 public class OrderServiceImpl implements OrderService {
 
     private final OrderRepository orderRepo;
     private final ProductRepository productRepo;
     private final OrderMapper mapper;
-    private final UserRepository userRepo;
+    private final JwtService jwtService;
 
-
+    private Long getCurrentUserId() {
+        String token = SecurityContextHolder.getContext()
+                .getAuthentication()
+                .getCredentials()
+                .toString();
+        return jwtService.extractUserId(token);
+    }
 
     @Override
+    @Transactional(readOnly = true)
     public IamResponse<PaginationResponse<OrderDto>> findAll(Pageable pageable) {
-        Page<Order> Page = orderRepo.findAll(pageable);
+        Page<Order> page = orderRepo.findAll(pageable); // lowercase 'page'
 
-        List<OrderDto> dtos = Page.getContent()
+        List<OrderDto> dtos = page.getContent()
                 .stream()
                 .map(mapper::toDTO)
                 .toList();
 
         PaginationResponse<OrderDto> response = new PaginationResponse<>(
                 dtos,
-                Page.getNumber() + 1,
-                Page.getSize(),
-                Page.getTotalElements(),
-                Page.getTotalPages(),
-                Page.isLast()
+                page.getNumber() + 1,
+                page.getSize(),
+                page.getTotalElements(),
+                page.getTotalPages(),
+                page.isLast()
         );
 
         return IamResponse.success(response);
     }
 
-    @Transactional
     @Override
-    public IamResponse<OrderDto> placeOrder(OrderRequest request, Long userId) {
-
-        User user = userRepo.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+    @Transactional
+    public IamResponse<OrderDto> placeOrder(OrderRequest request) {
+        Long userId = getCurrentUserId();
+        log.debug("Placing order for userId={}", userId);
 
         Order order = new Order();
-        order.setUser(user);
+        order.setUserId(userId);             // store just the Long
         order.setShippingAddress(request.getShippingAddress());
         order.setStatus("PENDING");
         order.setCreatedAt(Instant.now());
@@ -81,7 +88,7 @@ public class OrderServiceImpl implements OrderService {
 
             if (product.getStock() < itemRequest.getQuantity()) {
                 throw new RuntimeException(
-                        "Insufficient stock for product: " + product.getName());
+                        "Insufficient stock for: " + product.getName());
             }
 
             // decrement stock
@@ -103,18 +110,20 @@ public class OrderServiceImpl implements OrderService {
         order.setTotalPrice(total);
 
         Order saved = orderRepo.save(order);
+        log.debug("Order placed id={} total={}", saved.getId(), saved.getTotalPrice());
 
         return IamResponse.success(mapper.toDTO(saved));
     }
 
-    @Transactional
     @Override
+    @Transactional
     public IamResponse<OrderDto> updateOrder(String status, Long id) {
         Order order = orderRepo.findById(id)
                 .orElseThrow(() -> new RuntimeException("Order not found"));
 
         List<String> validStatuses = List.of(
                 "PENDING", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED");
+
         if (!validStatuses.contains(status)) {
             throw new RuntimeException("Invalid status: " + status);
         }
@@ -123,16 +132,17 @@ public class OrderServiceImpl implements OrderService {
         return IamResponse.success(mapper.toDTO(orderRepo.save(order)));
     }
 
-    @Transactional
     @Override
-    public IamResponse<OrderDto> cancelOrder(Long Id) {
-        Order order = orderRepo.findById(Id)
+    @Transactional
+    public IamResponse<OrderDto> cancelOrder(Long id) {
+        Order order = orderRepo.findById(id)
                 .orElseThrow(() -> new RuntimeException("Order not found"));
 
         if (!order.getStatus().equals("PENDING")) {
             throw new RuntimeException("Only PENDING orders can be cancelled");
         }
 
+        // restore stock
         for (OrderItem item : order.getOrderItems()) {
             Product product = item.getProduct();
             product.setStock(product.getStock() + item.getQuantity());
@@ -145,10 +155,10 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public IamResponse<OrderDto> getById(Long id) {
         Order order = orderRepo.findById(id)
                 .orElseThrow(() -> new RuntimeException("Order not found"));
         return IamResponse.success(mapper.toDTO(order));
     }
-
 }

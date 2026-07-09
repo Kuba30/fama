@@ -14,7 +14,6 @@ import java.util.List;
 public class OrderDto implements Serializable {
     private Long id;
     private Long userId;
-    private String userName;
     private String status;
     private BigDecimal totalPrice;
     private String shippingAddress;

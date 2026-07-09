@@ -55,7 +55,7 @@ public class OrderController {
             @RequestBody @Valid OrderRequest request
     ) {
         log.trace("placing order: {}", request);
-        IamResponse<OrderDto> response = service.placeOrder(request, 1L);
+        IamResponse<OrderDto> response = service.placeOrder(request);
 
         log.trace("placed order: {}", request);
         return ResponseEntity.ok(response);

@@ -17,7 +17,7 @@ import java.util.List;
 public interface OrderService {
     IamResponse<PaginationResponse<OrderDto>> findAll(Pageable pageable);
 
-    IamResponse<OrderDto> placeOrder(@NotNull @Valid OrderRequest request, Long userId);
+    IamResponse<OrderDto> placeOrder(@NotNull @Valid OrderRequest request);
 
     IamResponse<OrderDto> updateOrder(String Status, Long id);
 

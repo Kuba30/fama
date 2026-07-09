@@ -1,7 +1,6 @@
 package com.example.fama.controllers;
 
 import com.example.fama.models.dto.ProductDto;
-import com.example.fama.models.entities.Product;
 import com.example.fama.models.requests.ProductRequest;
 import com.example.fama.models.response.IamResponse;
 import com.example.fama.models.response.PaginationResponse;
@@ -9,12 +8,12 @@ import com.example.fama.services.ProductService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.PageRequest;
 
 import java.util.List;
 
@@ -23,6 +22,8 @@ import java.util.List;
 @RestController
 @RequiredArgsConstructor
 public class ProductController {
+
+
 
     private final ProductService productService;
 
@@ -53,31 +54,31 @@ public class ProductController {
     ) {
         log.trace("creating product: {}", request.getName());
         IamResponse<ProductDto> response = productService
-                .createApplication(request);
+                .create(request);
 
         log.trace("created product: {}", request.getName());
         return ResponseEntity.ok(response);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<IamResponse<ProductDto>> updateApplication(
+    public ResponseEntity<IamResponse<ProductDto>> update(
             @RequestBody ProductRequest request,
             @PathVariable(name = "id") Long id
     ){
         log.trace("updating product: {}", id);
 
-        IamResponse<ProductDto> response = productService.updateApplication(request, id);
+        IamResponse<ProductDto> response = productService.update(request, id);
 
         log.trace("updated product: {}", id);
         return ResponseEntity.ok(response);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<IamResponse<ProductDto>> deleteApplication(
+    public ResponseEntity<IamResponse<ProductDto>> delete(
             @PathVariable(name = "id") Long id
     ){
         log.trace("deleting product: {}", id);
-        IamResponse<ProductDto> response = productService.deleteApplication(id);
+        IamResponse<ProductDto> response = productService.delete(id);
 
         log.trace("deleted product: {}", id);
         return ResponseEntity.ok(response);

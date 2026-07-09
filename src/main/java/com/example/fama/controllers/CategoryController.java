@@ -2,18 +2,13 @@ package com.example.fama.controllers;
 
 import com.example.fama.mapper.CategoryMapper;
 import com.example.fama.models.dto.CategoryDto;
-import com.example.fama.models.dto.OrderDto;
 import com.example.fama.models.requests.CategoryRequest;
-import com.example.fama.models.requests.OrderRequest;
 import com.example.fama.models.response.IamResponse;
-import com.example.fama.models.response.PaginationResponse;
 import com.example.fama.repositories.CategoryRepository;
 import com.example.fama.services.CategoryService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 

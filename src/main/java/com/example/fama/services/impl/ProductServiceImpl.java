@@ -10,63 +10,117 @@ import com.example.fama.models.response.PaginationResponse;
 import com.example.fama.repositories.CategoryRepository;
 import com.example.fama.repositories.ProductRepository;
 import com.example.fama.services.ProductService;
+import com.example.fama.services.StorageService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheConfig;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
 
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
+@CacheConfig(cacheNames = "products")
 public class ProductServiceImpl implements ProductService {
     private final ProductRepository productRepository;
     private final ProductMapper productMapper;
     private final CategoryRepository categoryRepository;
+    private final StorageService storageService;
 
 
-    @Transactional
+    @CacheEvict(allEntries = true)
     @Override
-    public IamResponse<ProductDto> create(ProductRequest request) {
+    @Transactional
+    public IamResponse<ProductDto> create(ProductRequest request, MultipartFile image) {
+        log.debug("Creating product name={}", request.getName());
 
-        Product product = productMapper.toEntity(request);
-        if (request.getCategoryId() != null) {
-            Category category = categoryRepository.findById(request.getCategoryId())
-                    .orElseThrow(() -> new RuntimeException("Category not found"));
-            product.setCategory(category);
+        if (image != null && !image.isEmpty()) {
+            String imageUrl = storageService.uploadImage(image);
+            request.setImageUrl(imageUrl);
+            log.trace("Image uploaded: {}", imageUrl);
         }
 
+        Product product = new Product();
+        product.setName(request.getName());
+        product.setPrice(request.getPrice());
+        product.setDescription(request.getDescription());
+        product.setStock(request.getStock());
+        product.setImageUrl(request.getImageUrl());
         product.setCreatedAt(Instant.now());
 
-        Product saved = productRepository.save(product);
-        ProductDto productDto = productMapper.toDTO(saved);
-        return IamResponse.success(productDto);
-    }
-
-    @Transactional
-    @Override
-    public IamResponse<ProductDto> update(ProductRequest request, Long id) {
-
-
-        Product product = productRepository.findById(id).
-                orElseThrow(() -> new RuntimeException("Product not found"));
         if (request.getCategoryId() != null) {
             Category category = categoryRepository.findById(request.getCategoryId())
                     .orElseThrow(() -> new RuntimeException("Category not found"));
             product.setCategory(category);
         }
 
-        productMapper.updateEntity(request, product);
-        productRepository.save(product);
-        ProductDto productDto = productMapper.toDTO(product);
-        return IamResponse.success(productDto);
+        return IamResponse.success(
+                productMapper.toDTO(productRepository.save(product)));
+    }
+
+    @CacheEvict(allEntries = true)
+    @Override
+    @Transactional
+    public IamResponse<ProductDto> update(ProductRequest request, Long id, MultipartFile image) { // ← was updateApplication
+        log.debug("Updating product id={}", id);
+
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Product not found: " + id));
+
+        if (image != null && !image.isEmpty()) {
+            if (product.getImageUrl() != null && !product.getImageUrl().isEmpty()) {
+                storageService.deleteImage(product.getImageUrl());
+                log.trace("Deleted old image: {}", product.getImageUrl());
+            }
+
+            String imageUrl = storageService.uploadImage(image);
+            request.setImageUrl(imageUrl);
+            log.trace("New image uploaded: {}", imageUrl);
+        }
+
+        product.setName(request.getName());
+        product.setPrice(request.getPrice());
+        product.setDescription(request.getDescription());
+        product.setStock(request.getStock());
+
+        if (request.getImageUrl() != null) {
+            product.setImageUrl(request.getImageUrl());
+        }
+
+        if (request.getCategoryId() != null) {
+            Category category = categoryRepository.findById(request.getCategoryId())
+                    .orElseThrow(() -> new RuntimeException("Category not found"));
+            product.setCategory(category);
+        }
+
+        return IamResponse.success(
+                productMapper.toDTO(productRepository.save(product)));
     }
 
 
+
+    @Cacheable
+    @Override
+    @Transactional(readOnly = true)
+    public IamResponse<ProductDto> getById(Long id) {
+        log.debug("Getting product id={}", id);
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Product not found: " + id));
+        return IamResponse.success(productMapper.toDTO(product));
+    }
+
+
+    @Cacheable
     @Override
     @Transactional(readOnly = true)
     public IamResponse<PaginationResponse<ProductDto>> findAll(Pageable pageable) {
@@ -90,16 +144,25 @@ public class ProductServiceImpl implements ProductService {
         return IamResponse.success(response);
     }
 
-    @Transactional
+    @CacheEvict(allEntries = true)
     @Override
-    public IamResponse<ProductDto> delete(Long Id) {
-        Product product = productRepository.findById(Id)
-                .orElseThrow(() -> new RuntimeException("Product not found"));
+    @Transactional
+    public IamResponse<ProductDto> delete(Long id) {
+        log.debug("Deleting product id={}", id);
 
-        productRepository.delete(product);
-        return IamResponse.success(productMapper.toDTO(product));
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Product not found: " + id));
+
+        if (product.getImageUrl() != null && !product.getImageUrl().isEmpty()) {
+            storageService.deleteImage(product.getImageUrl());
+            log.trace("Deleted image for product: {}", id);
+        }
+
+        productRepository.deleteById(id);
+        return IamResponse.success(null);
     }
 
+    @Cacheable
     @Transactional(readOnly = true)
     @Override
     public IamResponse<List<ProductDto>> searchProducts(String keyword) {

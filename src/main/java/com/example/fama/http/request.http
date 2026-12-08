@@ -1,0 +1,25 @@
+
+### Update Product with Image
+POST http://localhost:8081/product/create/upload
+Authorization: Bearer eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiIyNCIsImVtYWlsIjoia3ViYUBnbWFpbCIsIm5hbWUiOiJrdWJhIiwicm9sZSI6IlVTRVIiLCJpYXQiOjE3ODM5MTI3MTYsImV4cCI6MTg4NzUxMjcxNn0.GUjfkAROtC0ATtbPOPcSClvTdWi3oaVjsr4kF2pldeP9dE6s5IHuPiNdXIQiHGoe
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="id"
+Content-Type: application/json
+
+10
+--WebAppBoundary
+Content-Disposition: form-data; name="data"
+Content-Type: application/json
+
+{"name":"Updated Amoxicillin","price":99.99,"description":"Updated description","stock":300,"categoryId":1}
+--WebAppBoundary
+Content-Disposition: form-data; name="image"; filename="medicine.png"
+Content-Type: image/png
+
+< C:\Users\kuba\IdeaProjects\fama\Screenshot 2026-06-30 101441.png
+--WebAppBoundary--
+
+<> 2026-07-13T125016.200.json
+<> 2026-07-13T124650.200.json

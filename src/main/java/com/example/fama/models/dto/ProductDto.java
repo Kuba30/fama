@@ -22,6 +22,8 @@ public class ProductDto implements Serializable {
 
     private Integer stock;
 
+    private String imageUrl;
+
     private String description;
 
     private Long categoryId;
